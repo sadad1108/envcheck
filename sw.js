@@ -1,5 +1,5 @@
-// 환경점검 앱: 앱 화면 파일만 보관해 빠르게 열리게 함. 점검 데이터는 항상 새로 받아옴.
-const CACHE = 'envcheck-v2';
+﻿// 환경점검 앱: 앱 화면 파일만 보관해 빠르게 열리게 함. 점검 데이터는 항상 새로 받아옴.
+const CACHE = 'envcheck-v4';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -22,3 +22,5 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
   );
 });
+
+

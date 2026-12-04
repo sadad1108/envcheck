@@ -1,7 +1,7 @@
-{
-  "name": "부서별 환경관리 점검",
+﻿{
+  "name": "환경관리 순회 점검",
   "short_name": "환경점검",
-  "description": "부서별 환경·정리정돈 점검 현황과 점검 제출",
+  "description": "관리자 순회 점검: 결과물 사진, 보완 요청, 보완 완료 확인",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
@@ -14,3 +14,4 @@
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
+
