@@ -284,7 +284,7 @@ footer{margin-block:26px 34px;font-size:.76rem;color:var(--muted);display:flex;f
   <div class="stats">
     <div class="stat" id="st-late"><span class="k">점검 지연</span><span class="v num">0</span><span class="s">예정일 지남</span></div>
     <div class="stat" id="st-wait"><span class="k">보완 대기</span><span class="v num">0</span><span class="s">조치 기다림</span></div>
-    <div class="stat" id="st-over"><span class="k">기한 초과</span><span class="v num">0</span><span class="s">보완 기한 지남</span></div>
+    <div class="stat" id="st-over"><span class="k">기한 초과</span><span class="v num">0</span><span class="s">완료 요청일 지남</span></div>
   </div>
 
   <section id="today-sec">
@@ -571,7 +571,7 @@ function drawTrend(rows, total){
 function zoneStatus(z){
   var h=z.history||[], w=null, wk=null;
   for (var i=0;i<h.length;i++){ if(!w && h[i].state===S_WAIT) w=h[i]; if(!wk && h[i].date>=DATA.weekStart && h[i].date<=DATA.weekEnd) wk=h[i]; }
-  if (w) return overdue(w) ? {cls:'s-bad', text:'보완 기한 초과 '+dday(w.due)} : {cls:'s-warn', text:'보완 대기 '+dday(w.due)};
+  if (w) return overdue(w) ? {cls:'s-bad', text:'완료 요청일 지남 '+dday(w.due)} : {cls:'s-warn', text:'보완 대기 '+dday(w.due)};
   if (z.sched && z.cycle) return {cls:z.sched.cls, text:z.sched.text};
   if (wk) return {cls:'s-ok', text:'이번 주 '+(wk.state===S_DONE?'보완 완료':'양호')};
   return {cls:'s-idle', text:'이번 주 미점검'};
@@ -604,19 +604,19 @@ function recCard(r, dept){
   var c=el('div','rec '+cls);
   var t=el('div','t'); t.appendChild(el('b',null,md(r.date)+' '+r.admin)); t.appendChild(el('span','pill',r.result===REQ ? (r.state===S_DONE?'보완 완료':overdue(r)?'기한 초과':'보완 대기') : '양호'));
   if (r.rep) t.appendChild(el('span','rep','반복')); c.appendChild(t);
-  var photos=[]; r.photos.forEach(function(id,i){ photos.push({id:id,label:'결과물 사진'+(r.photos.length>1?' '+(i+1):'')}); });
+  var photos=[]; r.photos.forEach(function(id,i){ photos.push({id:id,label:'현재 상태 사진'+(r.photos.length>1?' '+(i+1):'')}); });
   (r.reqPhotos||[]).forEach(function(id,i){ photos.push({id:id,label:'보완 요청 사진'+(r.reqPhotos.length>1?' '+(i+1):'')}); });
-  (r.donePhotos||[]).forEach(function(id,i){ photos.push({id:id,label:'보완 후 사진'+(r.donePhotos.length>1?' '+(i+1):'')}); });
+  (r.donePhotos||[]).forEach(function(id,i){ photos.push({id:id,label:'조치 후 사진'+(r.donePhotos.length>1?' '+(i+1):'')}); });
   if (photos.length){ var ph=el('div','photos'); photos.forEach(function(p,i){ ph.appendChild(thumb(p, photos, i, r.area+' · '+md(r.date))); }); c.appendChild(ph); }
   if (r.result===REQ){
     var dl=el('dl');
     dl.appendChild(el('dt',null,'요청 내용')); dl.appendChild(el('dd',null,r.req));
-    dl.appendChild(el('dt',null,'보완 기한')); dl.appendChild(el('dd',null,r.due+(r.state===S_WAIT?' ('+dday(r.due)+')':'')));
-    if (r.state===S_DONE){ dl.appendChild(el('dt',null,'보완 확인')); dl.appendChild(el('dd',null,md(r.done)+' '+r.doneBy+(r.doneMemo?' · '+r.doneMemo:''))); }
+    dl.appendChild(el('dt',null,'완료 요청일')); dl.appendChild(el('dd',null,r.due+(r.state===S_WAIT?' ('+dday(r.due)+')':'')));
+    if (r.state===S_DONE){ dl.appendChild(el('dt',null,'조치 완료')); dl.appendChild(el('dd',null,md(r.done)+' '+r.doneBy+(r.doneMemo?' · '+r.doneMemo:''))); }
     c.appendChild(dl);
   }
   if (r.state===S_WAIT){
-    var b=el('button','btn dark small','보완 완료 처리'); b.type='button';
+    var b=el('button','btn dark small','조치 완료 처리'); b.type='button';
     b.addEventListener('click', function(){ openResolve(r); }); c.appendChild(b);
   }
   return c;
@@ -746,7 +746,7 @@ function renderCheck(){
     back.hidden=false; back.textContent='← '+CK.dept+' 구역 목록';
     b.appendChild(guideBox(z));
     var re=function(){ var top=s.scrollTop; renderCheck(); s.scrollTop=top; };
-    b.appendChild(photoPick(CK.photos, '결과물 사진', true, 3, re));
+    b.appendChild(photoPick(CK.photos, '현재 상태 사진', true, 3, re));
     var tg=el('div','toggle');
     [[OKR,'ok','양호'],[REQ,'req','보완 요청']].forEach(function(o){ var t=el('button',o[1],o[2]); t.type='button'; t.setAttribute('aria-pressed', String(CK.result===o[0]));
       t.addEventListener('click', function(){ CK.result=o[0]; re(); }); tg.appendChild(t); });
@@ -755,10 +755,9 @@ function renderCheck(){
       var bx=el('div','box s-bad');
       var ta=el('textarea'); ta.value=CK.req; ta.placeholder='예: 통로에 팔레트 3개 적치. 적재장소로 옮기고 통로 확보해 주세요'; ta.addEventListener('input', function(){ CK.req=ta.value; });
       var f1=el('label','fld'); f1.appendChild(document.createTextNode('보완 요청 내용')); f1.appendChild(el('span','req-mark',' *')); f1.appendChild(ta); bx.appendChild(f1);
-      bx.appendChild(photoPick(CK.reqPhotos, '보완 요청 사진 (문제 부분)', true, 3, re));
       var di=el('input'); di.type='date'; di.value=CK.due; di.min=DATA.today||today(); di.addEventListener('input', function(){ CK.due=di.value; });
-      var f2=el('label','fld'); f2.appendChild(document.createTextNode('보완 기한')); f2.appendChild(di); bx.appendChild(f2);
-      bx.appendChild(el('div','hint','저장하면 '+CK.dept+' 담당자 메일로 요청 내용과 사진이 갑니다.'));
+      var f2=el('label','fld'); f2.appendChild(document.createTextNode('보완 완료 요청일')); f2.appendChild(di); bx.appendChild(f2);
+      bx.appendChild(el('div','hint','저장하면 '+CK.dept+' 책임자·담당자에게 요청 내용과 현재 상태 사진이 바로 메일로 갑니다. 요청일에 다시 와서 조치 후 사진을 찍고 완료 처리하세요.'));
       b.appendChild(bx);
     }
     var bar=el('div','actbar'); var hint=el('span','hint'); hint.id='ck-hint'; bar.appendChild(hint);
@@ -769,8 +768,8 @@ function renderCheck(){
   if (CK.step!=='form') s.scrollTop=0;
 }
 function ckProblems(){
-  var m=[]; if (!CK.photos.length) m.push('결과물 사진'); if (!CK.result) m.push('결과(양호/보완 요청)');
-  if (CK.result===REQ){ if(!CK.req.trim()) m.push('보완 요청 내용'); if(!CK.reqPhotos.length) m.push('보완 요청 사진'); if(!CK.due) m.push('보완 기한'); }
+  var m=[]; if (!CK.photos.length) m.push('현재 상태 사진'); if (!CK.result) m.push('결과(양호/보완 요청)');
+  if (CK.result===REQ){ if(!CK.req.trim()) m.push('보완 요청 내용'); if(!CK.due) m.push('보완 완료 요청일'); }
   return m;
 }
 function showCkHint(msg){ var h=$('ck-hint'); if(!h) return; var m=msg||(ckProblems().length?ckProblems().join(', ')+'을(를) 넣어 주세요':''); h.textContent=m; h.className='hint'+(m?' err':''); }
@@ -781,7 +780,7 @@ function saveCheck(){
   var dept=CK.dept, area=CK.zone, isReq=CK.result===REQ;
   api('record', {dept:dept, area:area, result:CK.result, photos:packPhotos(CK.photos), req:CK.req.trim(), reqPhotos:packPhotos(CK.reqPhotos), due:CK.due})
     .then(function(){
-      toast(area+(isReq?' 보완 요청을 등록했습니다 (담당자 메일 발송)':' 양호로 기록했습니다'));
+      toast(area+(isReq?' 보완 요청을 등록했습니다 (책임자·담당자 메일 발송)':' 양호로 기록했습니다'));
       CK.step='zones'; CK.zone=null; CK.busy=false;
       return load();
     })
@@ -795,27 +794,27 @@ $('ck-back').addEventListener('click', function(){
 $('ck-close').addEventListener('click', function(){ if (CK && CK.step==='form' && (CK.photos.length||CK.req||CK.reqPhotos.length) && !window.confirm('입력한 내용을 버리고 닫을까요?')) return; closeCheck(); });
 $('go').addEventListener('click', function(){ openCheck(); });
 
-/* ---------- 보완 완료 ---------- */
+/* ---------- 조치 완료 ---------- */
 var RS=null;
 function openResolve(r){ RS={rec:r, photos:[], memo:'', busy:false, last:document.activeElement}; $('rsbg').hidden=false; syncLock(); renderResolve(); }
 function closeResolve(){ $('rsbg').hidden=true; var l=RS&&RS.last; RS=null; syncLock(); if(l&&l.focus) l.focus(); }
 function renderResolve(){
   var r=RS.rec, b=$('rs-body'); b.textContent='';
-  $('rs-title').textContent='보완 완료 처리 · '+r.area; $('rs-sub').textContent=r.dept+' · '+md(r.date)+' 요청 · 기한 '+md(r.due);
+  $('rs-title').textContent='조치 완료 처리 · '+r.area; $('rs-sub').textContent=r.dept+' · '+md(r.date)+' 요청 · 완료 요청일 '+md(r.due);
   var g=el('div','guide'); g.appendChild(el('b',null,'요청 내용: ')); g.appendChild(document.createTextNode(r.req)); b.appendChild(g);
-  b.appendChild(photoPick(RS.photos, '보완 후 사진', true, 3, renderResolve));
+  b.appendChild(photoPick(RS.photos, '조치 후 사진 (최종 상태)', true, 3, renderResolve));
   var ta=el('textarea'); ta.value=RS.memo; ta.placeholder='예: 팔레트 이동 확인, 통로 확보됨'; ta.addEventListener('input', function(){ RS.memo=ta.value; });
   var f=el('label','fld'); f.appendChild(document.createTextNode('메모 (선택)')); f.appendChild(ta); b.appendChild(f);
   var act=el('div','actbar'); var h=el('span','hint'); h.id='rs-hint'; act.appendChild(h);
-  var ok=el('button','primary','보완 완료로 저장'); ok.type='button'; ok.id='rs-save'; ok.addEventListener('click', saveResolve); act.appendChild(ok); b.appendChild(act);
+  var ok=el('button','primary','조치 완료로 저장'); ok.type='button'; ok.id='rs-save'; ok.addEventListener('click', saveResolve); act.appendChild(ok); b.appendChild(act);
 }
 function saveResolve(){
   if (RS.busy) return; var h=$('rs-hint');
-  if (!RS.photos.length){ h.textContent='보완 후 사진을 1장 이상 넣어 주세요'; h.className='hint err'; return; }
+  if (!RS.photos.length){ h.textContent='조치 후 사진을 1장 이상 넣어 주세요'; h.className='hint err'; return; }
   RS.busy=true; var ok=$('rs-save'); ok.disabled=true; ok.textContent='저장 중…';
   api('resolve', {id:RS.rec.id, photos:packPhotos(RS.photos), memo:RS.memo.trim()})
-    .then(function(){ var a=RS.rec.area; closeResolve(); toast(a+' 보완 완료로 처리했습니다'); return load(); })
-    .catch(function(e){ if(!RS) return; RS.busy=false; ok.disabled=false; ok.textContent='보완 완료로 저장'; h.textContent=e.message; h.className='hint err'; });
+    .then(function(){ var a=RS.rec.area; closeResolve(); toast(a+' 조치 완료로 처리했습니다'); return load(); })
+    .catch(function(e){ if(!RS) return; RS.busy=false; ok.disabled=false; ok.textContent='조치 완료로 저장'; h.textContent=e.message; h.className='hint err'; });
 }
 $('rs-close').addEventListener('click', closeResolve);
 $('rsbg').addEventListener('click', function(e){ if(e.target===this) closeResolve(); });
